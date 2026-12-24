@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>มีอะไรจะบอก... 💌</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Mali & Itim สำหรับฟอนต์ภาษาไทยน่ารักๆ -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Itim&family=Mali:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti สำหรับพลุกระดาษ/หัวใจ -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Font Awesome สำหรับไอคอนน่ารักๆ -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* ตั้งค่าฟอนต์และธีมสีพาสเทล */
+        body {
+            font-family: 'Mali', 'Itim', cursive;
+            background-color: #FFF5F7;
+            background-image: 
+                radial-gradient(#FFD1DC 1.5px, transparent 1.5px),
+                radial-gradient(#FCE4EC 1.5px, #FFF5F7 1.5px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            overflow-x: hidden;
+            color: #6B4E57;
+        }
+
+        /* อนิเมชั่นหัวใจลอยฟุ้งพื้นหลัง */
+        .floating-hearts-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .heart-particle {
+            position: absolute;
+            bottom: -50px;
+            animation: floatUp linear infinite;
+            opacity: 0.7;
+            user-select: none;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) rotate(0deg) scale(0.8);
+                opacity: 0;
+            }
+            15% {
+                opacity: 0.8;
+            }
+            85% {
+                opacity: 0.8;
+            }
+            100% {
+                transform: translateY(-110vh) rotate(360deg) scale(1.2);
+                opacity: 0;
+            }
+        }
+
+        /* สไตล์ซองจดหมายหน้าแรก */
+        .envelope-wrapper {
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .envelope-wrapper:hover {
+            transform: scale(1.05) translateY(-5px);
+        }
+        .envelope-card {
+            background: linear-gradient(135deg, #FFFFFF 0%, #FFF0F5 100%);
+            box-shadow: 0 20px 40px rgba(244, 143, 177, 0.25);
+        }
+
+        /* สไตล์รูปทรงโพลาลอยด์ */
+        .polaroid {
+            background: #FFFFFF;
+            padding: 12px 12px 24px 12px;
+            box-shadow: 0 10px 25px rgba(107, 78, 87, 0.12);
+            border-radius: 6px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .polaroid:hover {
+            transform: rotate(0deg) scale(1.05) !important;
+            z-index: 20;
+            box-shadow: 0 18px 35px rgba(244, 143, 177, 0.35);
+        }
+        /* เทปแปะรูปน่ารักๆ */
+        .washi-tape {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-3deg);
+            width: 80px;
+            height: 24px;
+            background-color: rgba(255, 192, 203, 0.7);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            backdrop-filter: blur(2px);
+            z-index: 10;
+        }
+
+        /* ปุ่มแก้ไขเมื่อเปิด Edit Mode */
+        .edit-highlight {
+            border: 2px dashed #F48FB1 !important;
+            background-color: rgba(255, 255, 255, 0.9) !important;
+            border-radius: 8px;
+            padding: 4px 8px;
+        }
+
+        /* อนิเมชั่นเต้นของหัวใจ */
+        .heartbeat {
+            animation: heartbeat 1.5s infinite;
+        }
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            15% { transform: scale(1.15); }
+            30% { transform: scale(1); }
+            45% { transform: scale(1.1); }
+        }
+
+        /* ซ่อน/แสดงหน้า */
+        .fade-in {
+            animation: fadeIn 0.8s ease forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* การแจ้งเตือนแบบ Toast (ไม่ใช้ alert) */
+        #toast {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        /* อนิเมชั่นสั่นเมื่อใส่รหัสผ่านผิด */
+        .shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+            40%, 60% { transform: translate3d(6px, 0, 0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen relative">
+
+    <!-- คอนเทนเนอร์หัวใจลอยฟุ้งพื้นหลัง -->
+    <div id="hearts-bg" class="floating-hearts-container"></div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-pink-500 text-white px-6 py-3 rounded-full shadow-lg font-medium text-sm opacity-0 pointer-events-none transform -translate-y-4">
+        บันทึกข้อมูลเรียบร้อยแล้ว 💖
+    </div>
+
+    <!-- ==========================================
+         หน้าแรก: ซองจดหมายเซอร์ไพรส์
+    =========================================== -->
+    <section id="landing-page" class="relative z-10 min-h-screen flex flex-col items-center justify-center p-4 text-center">
+        <div class="envelope-wrapper cursor-pointer max-w-md w-full" onclick="openSurprise()">
+            <div class="envelope-card rounded-3xl p-8 sm:p-10 border-4 border-pink-200 relative overflow-hidden">
+                <!-- ของตกแต่งมุม -->
+                <div class="absolute top-3 left-4 text-pink-300 text-xl">✨</div>
+                <div class="absolute top-3 right-4 text-pink-300 text-xl">🌸</div>
+                <div class="absolute bottom-3 left-4 text-pink-300 text-xl">🎀</div>
+                <div class="absolute bottom-3 right-4 text-pink-300 text-xl">✨</div>
+
+                <!-- ไอคอนซองจดหมาย -->
+                <div class="text-7xl sm:text-8xl mb-4 heartbeat inline-block drop-shadow-md">
+                    💌
+                </div>
+
+                <h1 class="text-2xl sm:text-3xl font-bold text-pink-600 mb-3">
+                    มีจดหมายลับส่งถึงเธอ...
+                </h1>
+                <p class="text-pink-400 text-sm sm:text-base mb-8">
+                    เตรียมใจไว้ให้ดีนะ มีอะไรบางอย่างอยากจะบอก 💕
+                </p>
+
+                <!-- ปุ่มเปิดของขวัญ -->
+                <button class="bg-gradient-to-r from-pink-400 to-rose-400 hover:from-pink-500 hover:to-rose-500 text-white font-bold py-3.5 px-8 rounded-full shadow-lg shadow-pink-200 transition transform active:scale-95 text-base sm:text-lg w-full sm:w-auto">
+                    มีอะไรจะบอก... กดเปิดดูสิ 💌
+                </button>
+            </div>
+        </div>
+        <p class="mt-6 text-xs text-pink-400 opacity-80">กดที่ซองจดหมายหรือปุ่มด้านบนเพื่อเปิดดู</p>
+    </section>
+
+    <!-- ==========================================
+         หน้าที่สอง: หน้าเซอร์ไพรส์หลัก
+    =========================================== -->
+    <main id="main-surprise" class="hidden relative z-10 max-w-5xl mx-auto px-4 py-8 sm:py-12 pb-28 fade-in">
+        
+        <!-- แถบปุ่มควบคุมด้านบน (เหลือเฉพาะปุ่มปิดซองจดหมาย เพื่อไม่ให้แฟนเห็นปุ่มแก้ไข) -->
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+            <button onclick="goBackToEnvelope()" class="text-sm text-pink-500 hover:text-pink-700 font-medium px-4 py-2 rounded-full bg-white/80 backdrop-blur-md shadow-sm border border-pink-100 hover:bg-pink-50 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-envelope"></i> ปิดซองจดหมาย
+            </button>
+        </div>
+
+        <!-- แถบเครื่องมือเจ้าของ (จะแสดงเฉพาะตอนปลดล็อกรหัสผ่านแล้วเท่านั้น) -->
+        <div id="owner-toolbar" class="hidden mb-6 bg-white/95 backdrop-blur-md p-4 rounded-3xl shadow-lg border-2 border-pink-300 fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <div class="flex items-center gap-2 text-pink-600 font-bold text-sm sm:text-base">
+                    <span class="bg-pink-100 p-2 rounded-full">🔓</span>
+                    <span>โหมดแก้ไข (สำหรับเจ้าของเท่านั้น)</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="addPolaroidCard()" class="text-xs sm:text-sm bg-rose-100 hover:bg-rose-200 text-rose-700 font-semibold px-3.5 py-2 rounded-full transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i> เพิ่มรูปโพลาลอยด์
+                    </button>
+                    <button onclick="openChangePinModal()" class="text-xs sm:text-sm bg-amber-100 hover:bg-amber-200 text-amber-700 font-semibold px-3.5 py-2 rounded-full transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-key"></i> เปลี่ยนรหัส PIN
+                    </button>
+                    <button onclick="exportStandaloneHTML()" class="text-xs sm:text-sm bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-semibold px-3.5 py-2 rounded-full transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-download"></i> ส่งออกไฟล์ส่งให้แฟน
+                    </button>
+                    <button onclick="confirmReset()" class="text-xs bg-gray-100 hover:bg-rose-100 text-gray-500 hover:text-rose-500 px-3 py-2 rounded-full transition" title="รีเซ็ตค่าเริ่มต้น">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </button>
+                    <button onclick="lockEditMode()" class="text-xs sm:text-sm bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white font-bold px-4 py-2 rounded-full transition flex items-center gap-1.5 shadow-md">
+                        <i class="fa-solid fa-lock"></i> บันทึก & ล็อกโหมดแก้ไข
+                    </button>
+                </div>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 text-amber-800 px-4 py-2.5 rounded-2xl text-xs sm:text-sm text-center">
+                ✨ คลิกที่ข้อความเพื่อแก้ไข, กดที่รูปภาพเพื่ออัปโหลดรูปจากเครื่อง, เลือกวันครบรอบ หรือกด <strong>"ส่งออกไฟล์ส่งให้แฟน"</strong> เพื่อดาวน์โหลดไฟล์ที่มีรูปและข้อความฝังไว้ในตัวพร้อมส่งได้เลย!
+            </div>
+        </div>
+
+        <!-- 1. ส่วนหัวข้อและข้อความซึ้งๆ -->
+        <section class="bg-white/90 backdrop-blur-sm rounded-3xl p-6 sm:p-10 shadow-xl shadow-pink-100/70 border border-pink-100 text-center mb-10 relative overflow-hidden">
+            <div class="inline-block bg-pink-100 text-pink-600 text-xs font-bold px-4 py-1.5 rounded-full mb-4 tracking-wide">
+                SPECIAL FOR YOU 💕
+            </div>
+            
+            <h1 id="main-title" class="text-3xl sm:text-5xl font-bold text-pink-500 mb-4 outline-none" contenteditable="false">
+                รักเธอนะ 💖
+            </h1>
+            
+            <p id="main-message" class="text-base sm:text-lg text-[#6B4E57] max-w-2xl mx-auto leading-relaxed whitespace-pre-line outline-none" contenteditable="false">
+ขอบคุณที่เข้ามาเป็นเรื่องราวดีๆ ในชีวิตเค้านะ
+ทุกวันที่ได้อยู่ด้วยกันคือวันที่พิเศษที่สุดเลย
+ขอให้เธอมีรอยยิ้มที่สดใสแบบนี้ไปนานๆ นะครับ/คะ
+อยู่เป็นความสุขของกันและกันไปตลอดเลยนะ 🤍
+            </p>
+        </section>
+
+        <!-- 2. นับเวลาคบกัน (Anniversary Counter) -->
+        <section class="bg-gradient-to-br from-[#FFF9F0] to-[#FFEBF0] rounded-3xl p-6 sm:p-8 shadow-lg border border-pink-200/60 text-center mb-12">
+            <h2 class="text-xl sm:text-2xl font-bold text-pink-600 mb-2">
+                ⏳ เราอยู่ด้วยกันมานานแค่ไหนแล้วนะ?
+            </h2>
+            
+            <!-- ตัวเลือกวันครบรอบ (แสดงชัดเจนในโหมดแก้ไข) -->
+            <div id="date-picker-container" class="hidden my-4 flex flex-col sm:flex-row items-center justify-center gap-2 bg-white/80 p-3 rounded-2xl max-w-sm mx-auto border border-pink-200">
+                <label for="anniversary-input" class="text-sm font-medium text-pink-600">เลือกวันครบรอบ:</label>
+                <input type="date" id="anniversary-input" onchange="updateAnniversaryDate(this.value)" class="border border-pink-300 rounded-xl px-3 py-1.5 text-sm text-pink-700 focus:outline-none focus:ring-2 focus:ring-pink-400">
+            </div>
+
+            <p id="anniversary-display-text" class="text-sm text-pink-400 mb-6">
+                ตั้งแต่วันที่ <span id="display-date-thai" class="font-semibold text-pink-500">14 กุมภาพันธ์ 2025</span>
+            </p>
+
+            <!-- การ์ดตัวเลข -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-2xl mx-auto">
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-pink-100">
+                    <div id="count-days" class="text-3xl sm:text-4xl font-bold text-pink-500">0</div>
+                    <div class="text-xs sm:text-sm text-pink-400 mt-1">วัน</div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-pink-100">
+                    <div id="count-hours" class="text-3xl sm:text-4xl font-bold text-rose-400">0</div>
+                    <div class="text-xs sm:text-sm text-pink-400 mt-1">ชั่วโมง</div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-pink-100">
+                    <div id="count-minutes" class="text-3xl sm:text-4xl font-bold text-pink-400">0</div>
+                    <div class="text-xs sm:text-sm text-pink-400 mt-1">นาที</div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-pink-100">
+                    <div id="count-seconds" class="text-3xl sm:text-4xl font-bold text-rose-300">0</div>
+                    <div class="text-xs sm:text-sm text-pink-400 mt-1">วินาที</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. แกลเลอรีรูปภาพทรงโพลาลอยด์ (Polaroid) -->
+        <section class="mb-14">
+            <div class="text-center mb-8">
+                <h2 class="text-2xl sm:text-3xl font-bold text-pink-600 mb-2">
+                    📸 ความทรงจำน่ารักๆ ของเรา
+                </h2>
+                <p class="text-sm text-pink-400">
+                    ทุกช่วงเวลาที่มีเธอคือความทรงจำที่ดีที่สุด 💕
+                </p>
+            </div>
+
+            <!-- กริดโพลาลอยด์ -->
+            <div id="polaroid-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 px-2 sm:px-0">
+                <!-- การ์ดจะถูกสร้างด้วย JavaScript -->
+            </div>
+
+            <!-- input file ซ่อนไว้สำหรับอัปโหลดรูป -->
+            <input type="file" id="hidden-file-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+        </section>
+
+        <!-- 4. มินิเกมคำถามน่ารักๆ -->
+        <section class="bg-white/95 rounded-3xl p-8 sm:p-10 shadow-xl shadow-pink-100 border-2 border-pink-200 text-center max-w-2xl mx-auto relative overflow-hidden">
+            <div id="game-question-area">
+                <div class="text-5xl mb-4">🥺👉👈</div>
+                <h2 id="game-question-text" class="text-2xl sm:text-3xl font-bold text-pink-600 mb-6 outline-none" contenteditable="false">
+                    รักเค้ามั้ย?
+                </h2>
+                
+                <div class="flex flex-wrap items-center justify-center gap-4 min-h-[80px] relative" id="game-buttons-container">
+                    <!-- ปุ่มรักมาก -->
+                    <button id="btn-love" onclick="sayLove()" class="bg-gradient-to-r from-pink-400 to-rose-400 hover:from-pink-500 hover:to-rose-500 text-white font-bold text-lg py-3 px-8 rounded-full shadow-lg shadow-pink-200 transition transform hover:scale-110 active:scale-95 z-10">
+                        รักมากกก 💖
+                    </button>
+
+                    <!-- ปุ่มไม่รัก (ที่จะวิ่งหนี) -->
+                    <button id="btn-no" onmouseenter="moveNoButton()" ontouchstart="moveNoButton(event)" onclick="moveNoButton(event)" class="bg-gray-100 hover:bg-gray-200 text-gray-500 font-semibold text-base py-3 px-6 rounded-full shadow-sm border border-gray-200 transition-all duration-150">
+                        ไม่รัก 😝
+                    </button>
+                </div>
+            </div>
+
+            <!-- ข้อความเมื่อกดปุ่ม รักมากกก -->
+            <div id="game-success-area" class="hidden py-4 fade-in">
+                <div class="text-6xl mb-4 heartbeat">🥰🎉</div>
+                <h3 class="text-2xl sm:text-3xl font-bold text-pink-500 mb-3">
+                    เย้! เค้าก็รักเธอที่สุดในโลกเลย!
+                </h3>
+                <p class="text-pink-400 text-base mb-6">
+                    ขอบคุณที่เลือกกันเสมอนะ กอดแน่นๆ หนึ่งที! 🤍
+                </p>
+                <button onclick="fireConfetti()" class="bg-pink-100 hover:bg-pink-200 text-pink-600 font-semibold py-2 px-6 rounded-full text-sm transition">
+                    จุดพลุหัวใจอีกรอบ 🎊
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer เล็กๆ -->
+    <footer class="relative z-10 text-center pb-8 text-xs text-pink-400">
+        Made with 💖 just for you
+    </footer>
+
+    <!-- ปุ่มกุญแจลับเล็กๆ มุมขวาล่างสำหรับเจ้าของ -->
+    <button id="secret-lock-btn" onclick="openPinModal()" title="สำหรับเจ้าของ" class="fixed bottom-4 right-4 z-40 w-9 h-9 rounded-full bg-white/60 hover:bg-white/95 text-pink-300 hover:text-pink-500 shadow-sm border border-pink-100 flex items-center justify-center text-sm transition opacity-40 hover:opacity-100 backdrop-blur-sm">
+        <i class="fa-solid fa-lock"></i>
+    </button>
+
+    <!-- ==========================================
+         Modal ใส่รหัสผ่านเจ้าของ (Owner PIN)
+    =========================================== -->
+    <div id="pin-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-pink-900/30 backdrop-blur-sm p-4">
+        <div id="pin-modal-box" class="bg-white rounded-3xl p-6 sm:p-8 max-w-xs w-full shadow-2xl border-2 border-pink-200 text-center">
+            <div class="text-4xl mb-3">🔐</div>
+            <h3 class="text-xl font-bold text-pink-600 mb-1">สำหรับคนสร้างเท่านั้น</h3>
+            <p class="text-xs text-pink-400 mb-5">กรุณาใส่รหัสผ่านเพื่อปลดล็อกโหมดแก้ไข</p>
+            
+            <input type="password" id="pin-input" maxlength="12" placeholder="••••" onkeypress="if(event.key==='Enter') verifyPin()" class="w-full text-center text-2xl tracking-[0.4em] font-bold text-pink-600 bg-pink-50 border-2 border-pink-200 rounded-2xl py-3 px-4 mb-2 focus:outline-none focus:border-pink-400 transition">
+            
+            <p id="pin-error" class="text-xs text-rose-500 min-h-[20px] mb-4 font-medium"></p>
+            
+            <div class="flex gap-2">
+                <button onclick="closePinModal()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-500 font-semibold py-2.5 rounded-full text-sm transition">
+                    ยกเลิก
+                </button>
+                <button onclick="verifyPin()" class="flex-1 bg-gradient-to-r from-pink-400 to-rose-400 hover:from-pink-500 hover:to-rose-500 text-white font-bold py-2.5 rounded-full text-sm shadow-md transition">
+                    ปลดล็อก 🔓
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         Modal เปลี่ยนรหัสผ่านเจ้าของ (Change PIN)
+    =========================================== -->
+    <div id="change-pin-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-pink-900/30 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-xs w-full shadow-2xl border-2 border-amber-200 text-center">
+            <div class="text-4xl mb-3">🔑</div>
+            <h3 class="text-xl font-bold text-pink-600 mb-1">เปลี่ยนรหัส PIN เจ้าของ</h3>
+            <p class="text-xs text-pink-400 mb-5">ตั้งรหัสผ่านใหม่สำหรับปลดล็อกโหมดแก้ไข</p>
+            
+            <input type="text" id="new-pin-input" maxlength="12" placeholder="ใส่รหัสใหม่..." class="w-full text-center text-xl font-bold text-pink-600 bg-pink-50 border-2 border-pink-200 rounded-2xl py-2.5 px-4 mb-4 focus:outline-none focus:border-pink-400">
+            
+            <div class="flex gap-2">
+                <button onclick="closeChangePinModal()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-500 font-semibold py-2.5 rounded-full text-sm transition">
+                    ยกเลิก
+                </button>
+                <button onclick="saveNewPin()" class="flex-1 bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white font-bold py-2.5 rounded-full text-sm shadow-md transition">
+                    บันทึกรหัส
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         JavaScript ควบคุมการทำงานทั้งหมด
+    =========================================== -->
+    <script>
+        // 🔑 รหัสผ่านเริ่มต้นสำหรับเจ้าของ (สามารถเปลี่ยนตรงนี้ได้เลย!)
+        const OWNER_PIN = '1234';
+
+        // ข้อมูลเริ่มต้น (Default Data)
+        const DEFAULT_DATA = {
+            title: "รักเธอนะ 💖",
+            message: "ขอบคุณที่เข้ามาเป็นเรื่องราวดีๆ ในชีวิตเค้านะ\nทุกวันที่ได้อยู่ด้วยกันคือวันที่พิเศษที่สุดเลย\nขอให้เธอมีรอยยิ้มที่สดใสแบบนี้ไปนานๆ นะ\nอยู่เป็นความสุขของกันและกันไปตลอดเลยนะ 🤍",
+            anniversaryDate: "2025-02-14",
+            gameQuestion: "รักเค้ามั้ย?",
+            photos: [
+                {
+                    id: 0,
+                    src: "https://placehold.co/400x400/FFE4E6/E11D48?text=Photo+1+%F0%9F%92%95",
+                    caption: "วันแรกที่เจอกัน 🥰",
+                    rotate: -3
+                },
+                {
+                    id: 1,
+                    src: "https://placehold.co/400x400/FCE7F3/DB2777?text=Photo+2+%F0%9F%8C%B8",
+                    caption: "รอยยิ้มที่น่ารักที่สุด ✨",
+                    rotate: 2.5
+                },
+                {
+                    id: 2,
+                    src: "https://placehold.co/400x400/FFF1F2/FB7185?text=Photo+3+%F0%9F%8E%80",
+                    caption: "ทริปนี้สนุกมากเลย 🚗",
+                    rotate: -2
+                },
+                {
+                    id: 3,
+                    src: "https://placehold.co/400x400/FEF3C7/D97706?text=Photo+4+%F0%9F%92%8C",
+                    caption: "รักเธอทุกวันเลยนะ 💖",
+                    rotate: 3.5
+                }
+            ]
+        };
+
+        // โหลดข้อมูลจาก LocalStorage หรือใช้ค่าเริ่มต้น
+        let appData = loadData();
+        let isEditMode = false;
+        let currentUploadingIndex = null;
+        let timerInterval = null;
+
+        // ฟังก์ชันดึงรหัสผ่านเจ้าของปัจจุบัน (เช็กจาก localStorage ก่อน ถ้าไม่มีใช้ OWNER_PIN)
+        function getOwnerPin() {
+            try {
+                return localStorage.getItem('cute_surprise_owner_pin') || OWNER_PIN;
+            } catch (e) {
+                return OWNER_PIN;
+            }
+        }
+
+        // เปิดหน้าต่างใส่รหัส PIN
+        function openPinModal() {
+            if (isEditMode) {
+                lockEditMode();
+                return;
+            }
+            const modal = document.getElementById('pin-modal');
+            const input = document.getElementById('pin-input');
+            const err = document.getElementById('pin-error');
+            err.innerText = '';
+            input.value = '';
+            modal.classList.remove('hidden');
+            setTimeout(() => input.focus(), 100);
+        }
+
+        function closePinModal() {
+            document.getElementById('pin-modal').classList.add('hidden');
+        }
+
+        // ตรวจสอบรหัส PIN
+        function verifyPin() {
+            const input = document.getElementById('pin-input');
+            const err = document.getElementById('pin-error');
+            const box = document.getElementById('pin-modal-box');
+
+            if (input.value.trim() === getOwnerPin()) {
+                closePinModal();
+                unlockEditMode();
+            } else {
+                err.innerText = 'รหัสผ่านไม่ถูกต้อง เฉพาะคนสร้างเท่านั้นนะ 💕';
+                box.classList.remove('shake');
+                void box.offsetWidth; // trigger reflow
+                box.classList.add('shake');
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        // เปิด/ปิดหน้าต่างเปลี่ยนรหัส PIN
+        function openChangePinModal() {
+            document.getElementById('new-pin-input').value = '';
+            document.getElementById('change-pin-modal').classList.remove('hidden');
+        }
+
+        function closeChangePinModal() {
+            document.getElementById('change-pin-modal').classList.add('hidden');
+        }
+
+        function saveNewPin() {
+            const newPin = document.getElementById('new-pin-input').value.trim();
+            if (!newPin || newPin.length < 3) {
+                showToast("กรุณาตั้งรหัสผ่านอย่างน้อย 3 ตัวอักษรนะคะ");
+                return;
+            }
+            try {
+                localStorage.setItem('cute_surprise_owner_pin', newPin);
+                closeChangePinModal();
+                showToast("เปลี่ยนรหัสผ่านเจ้าของเรียบร้อยแล้ว 🔑");
+            } catch (e) {
+                showToast("ไม่สามารถบันทึกรหัสผ่านได้");
+            }
+        }
+
+        // ฟังก์ชันโหลดข้อมูล
+        function loadData() {
+            try {
+                const saved = localStorage.getItem('cute_surprise_data_v1');
+                if (saved) {
+                    return JSON.parse(saved);
+                }
+            } catch (e) {
+                console.warn("ไม่สามารถโหลดข้อมูลจาก LocalStorage ได้:", e);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        }
+
+        // ฟังก์ชันบันทึกข้อมูลลง LocalStorage
+        function saveData() {
+            try {
+                localStorage.setItem('cute_surprise_data_v1', JSON.stringify(appData));
+            } catch (e) {
+                showToast("รูปภาพมีขนาดใหญ่เกินพื้นที่จัดเก็บเบราว์เซอร์ (แต่แสดงผลได้ปกติจ้า)");
+                console.warn("LocalStorage full:", e);
+            }
+        }
+
+        // แสดง Toast แจ้งเตือน
+        function showToast(text) {
+            const toast = document.getElementById('toast');
+            toast.innerText = text;
+            toast.classList.remove('opacity-0', '-translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-4');
+            }, 2800);
+        }
+
+        // สร้างหัวใจลอยฟุ้งพื้นหลัง
+        function createFloatingHearts() {
+            const container = document.getElementById('hearts-bg');
+            const emojis = ['💖', '💕', '💗', '💓', '🌸', '✨', '🤍'];
+            for (let i = 0; i < 20; i++) {
+                const heart = document.createElement('div');
+                heart.className = 'heart-particle';
+                heart.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                heart.style.left = Math.random() * 100 + 'vw';
+                heart.style.fontSize = (Math.random() * 16 + 14) + 'px';
+                heart.style.animationDuration = (Math.random() * 8 + 7) + 's';
+                heart.style.animationDelay = (Math.random() * 10) + 's';
+                container.appendChild(heart);
+            }
+        }
+
+        // เปิดหน้าเซอร์ไพรส์
+        function openSurprise() {
+            document.getElementById('landing-page').classList.add('hidden');
+            document.getElementById('main-surprise').classList.remove('hidden');
+            fireConfetti();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // กลับไปหน้าซองจดหมาย
+        function goBackToEnvelope() {
+            document.getElementById('main-surprise').classList.add('hidden');
+            document.getElementById('landing-page').classList.remove('hidden');
+        }
+
+        // แสดงผลข้อความและข้อมูลต่างๆ
+        function renderAll() {
+            document.getElementById('main-title').innerText = appData.title;
+            document.getElementById('main-message').innerText = appData.message;
+            document.getElementById('game-question-text').innerText = appData.gameQuestion;
+            document.getElementById('anniversary-input').value = appData.anniversaryDate;
+            renderThaiDate(appData.anniversaryDate);
+            renderPolaroids();
+        }
+
+        // แปลงวันที่เป็นภาษาไทย
+        function renderThaiDate(dateStr) {
+            const months = [
+                "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
+                "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"
+            ];
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return;
+            const day = d.getDate();
+            const month = months[d.getMonth()];
+            const year = d.getFullYear() + 543; // พ.ศ.
+            document.getElementById('display-date-thai').innerText = `${day} ${month} ${year}`;
+        }
+
+        // นับเวลาคบกันแบบ Real-time
+        function startAnniversaryTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            
+            function update() {
+                const startDate = new Date(appData.anniversaryDate + "T00:00:00");
+                const now = new Date();
+                let diff = now - startDate;
+                if (diff < 0) diff = 0;
+
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+                const minutes = Math.floor((diff / (1000 * 60)) % 60);
+                const seconds = Math.floor((diff / 1000) % 60);
+
+                document.getElementById('count-days').innerText = days.toLocaleString();
+                document.getElementById('count-hours').innerText = hours.toString().padStart(2, '0');
+                document.getElementById('count-minutes').innerText = minutes.toString().padStart(2, '0');
+                document.getElementById('count-seconds').innerText = seconds.toString().padStart(2, '0');
+            }
+            update();
+            timerInterval = setInterval(update, 1000);
+        }
+
+        // อัปเดตวันครบรอบ
+        function updateAnniversaryDate(val) {
+            if (!val) return;
+            appData.anniversaryDate = val;
+            renderThaiDate(val);
+            startAnniversaryTimer();
+            saveData();
+            showToast("อัปเดตวันครบรอบแล้ว ⏳");
+        }
+
+        // สร้างแกลเลอรีโพลาลอยด์
+        function renderPolaroids() {
+            const grid = document.getElementById('polaroid-grid');
+            grid.innerHTML = '';
+
+            appData.photos.forEach((photo, index) => {
+                const card = document.createElement('div');
+                card.className = 'polaroid flex flex-col justify-between';
+                card.style.transform = `rotate(${photo.rotate}deg)`;
+
+                const editOverlay = isEditMode 
+                    ? `<button onclick="triggerUpload(${index})" class="absolute inset-0 bg-pink-500/40 backdrop-blur-[1px] flex flex-col items-center justify-center text-white font-bold rounded-sm opacity-100 hover:bg-pink-500/60 transition cursor-pointer">
+                            <i class="fa-solid fa-camera text-2xl mb-1"></i>
+                            <span class="text-xs">คลิกเพื่อเปลี่ยนรูป</span>
+                       </button>` 
+                    : '';
+
+                const deleteBtn = isEditMode
+                    ? `<button onclick="removePolaroidCard(${index})" title="ลบรูปนี้" class="absolute -top-3 -right-3 z-20 w-7 h-7 bg-rose-500 hover:bg-rose-600 text-white rounded-full shadow-md flex items-center justify-center text-xs transition">
+                            <i class="fa-solid fa-xmark"></i>
+                       </button>`
+                    : '';
+
+                const captionClass = isEditMode 
+                    ? 'text-center text-sm sm:text-base text-[#6B4E57] mt-3 font-medium edit-highlight outline-none' 
+                    : 'text-center text-sm sm:text-base text-[#6B4E57] mt-3 font-medium outline-none';
+
+                card.innerHTML = `
+                    <div class="washi-tape"></div>
+                    ${deleteBtn}
+                    <div class="relative w-full aspect-square bg-pink-50 rounded-sm overflow-hidden">
+                        <img src="${photo.src}" alt="${photo.caption}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/400x400/FFE4E6/E11D48?text=Image+Error'">
+                        ${editOverlay}
+                    </div>
+                    <p class="${captionClass}" contenteditable="${isEditMode}" onblur="updateCaption(${index}, this.innerText)">${photo.caption}</p>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // เพิ่มการ์ดรูปโพลาลอยด์ใหม่
+        function addPolaroidCard() {
+            const newRotate = (Math.random() * 7 - 3.5).toFixed(1);
+            appData.photos.push({
+                id: Date.now(),
+                src: "https://placehold.co/400x400/FCE7F3/DB2777?text=New+Photo+%F0%9F%92%96",
+                caption: "ความทรงจำใหม่ ✨",
+                rotate: parseFloat(newRotate)
+            });
+            saveData();
+            renderPolaroids();
+            showToast("เพิ่มการ์ดรูปใหม่แล้ว กดที่รูปเพื่ออัปโหลดได้เลย 📸");
+        }
+
+        // ลบการ์ดรูปโพลาลอยด์
+        function removePolaroidCard(index) {
+            if (appData.photos.length <= 1) {
+                showToast("ต้องเหลือรูปไว้อย่างน้อย 1 รูปนะคะ 💕");
+                return;
+            }
+            appData.photos.splice(index, 1);
+            saveData();
+            renderPolaroids();
+            showToast("ลบรูปเรียบร้อยแล้ว");
+        }
+
+        // เปิดหน้าต่างเลือกไฟล์รูปภาพ
+        // ปลดล็อกโหมดแก้ไข (สำหรับเจ้าของ)
+        function unlockEditMode() {
+            isEditMode = true;
+            document.getElementById('owner-toolbar').classList.remove('hidden');
+            document.getElementById('date-picker-container').classList.remove('hidden');
+            document.getElementById('secret-lock-btn').innerHTML = '<i class="fa-solid fa-lock-open"></i>';
+
+            const editableIds = ['main-title', 'main-message', 'game-question-text'];
+            editableIds.forEach(id => {
+                const el = document.getElementById(id);
+                el.setAttribute('contenteditable', 'true');
+                el.classList.add('edit-highlight');
+            });
+
+            renderPolaroids();
+            showToast("ปลดล็อกโหมดแก้ไขแล้ว ยินดีต้อนรับเจ้าของ! 🔓");
+        }
+
+        // บันทึกและล็อกโหมดแก้ไข
+        function lockEditMode() {
+            appData.title = document.getElementById('main-title').innerText;
+            appData.message = document.getElementById('main-message').innerText;
+            appData.gameQuestion = document.getElementById('game-question-text').innerText;
+            saveData();
+
+            isEditMode = false;
+            document.getElementById('owner-toolbar').classList.add('hidden');
+            document.getElementById('date-picker-container').classList.add('hidden');
+            document.getElementById('secret-lock-btn').innerHTML = '<i class="fa-solid fa-lock"></i>';
+
+            const editableIds = ['main-title', 'main-message', 'game-question-text'];
+            editableIds.forEach(id => {
+                const el = document.getElementById(id);
+                el.setAttribute('contenteditable', 'false');
+                el.classList.remove('edit-highlight');
+            });
+
+            renderPolaroids();
+            showToast("บันทึกและล็อกโหมดแก้ไขเรียบร้อย 💖");
+        }
+
+        // ส่งออกไฟล์ HTML พร้อมรูปและข้อความที่ฝังไว้ในตัว (สำหรับส่งให้แฟน)
+        function exportStandaloneHTML() {
+            // บันทึกข้อความล่าสุดก่อนส่งออก
+            appData.title = document.getElementById('main-title').innerText;
+            appData.message = document.getElementById('main-message').innerText;
+            appData.gameQuestion = document.getElementById('game-question-text').innerText;
+            saveData();
+
+            // ดึงโค้ด HTML ปัจจุบันทั้งหมด
+            let htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
+            // แทนที่ DEFAULT_DATA ด้วยข้อมูลปัจจุบันที่มีรูป Base64 และข้อความจริง
+            const dataJson = JSON.stringify(appData, null, 12);
+            htmlContent = htmlContent.replace(
+                /const DEFAULT_DATA = \{[\s\S]*?\n        \};/,
+                `const DEFAULT_DATA = ${dataJson};`
+            );
+
+            // ซ่อนโหมดแก้ไขและปิดแถบเครื่องมือในไฟล์ที่ส่งออก
+            htmlContent = htmlContent.replace(
+                'id="owner-toolbar" class="mb-6',
+                'id="owner-toolbar" class="hidden mb-6'
+            );
+
+            // สร้างไฟล์ดาวน์โหลด
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'surprise_for_you.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast("ดาวน์โหลดไฟล์ surprise_for_you.html แล้ว ส่งให้แฟนได้เลย! 🎁");
+        }
+
+        // รีเซ็ตกลับเป็นค่าเริ่มต้น (ไม่ใช้ confirm())
+        function confirmReset() {
+            localStorage.removeItem('cute_surprise_data_v1');
+            appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            renderAll();
+            startAnniversaryTimer();
+            showToast("รีเซ็ตเป็นค่าเริ่มต้นแล้ว ✨");
+        }
+
+        // มินิเกม: ปุ่ม "ไม่รัก" วิ่งหนีเมาส์/นิ้ว
+        function moveNoButton(event) {
+            if (event) event.preventDefault();
+            const btn = document.getElementById('btn-no');
+            const container = document.getElementById('game-buttons-container');
+            
+            // สุ่มตำแหน่งใหม่ออกจากที่เดิมภายในระยะปลอดภัย
+            const randomX = (Math.random() - 0.5) * 200;
+            const randomY = (Math.random() - 0.5) * 100;
+            
+            btn.style.transform = `translate(${randomX}px, ${randomY}px)`;
+            
+            // เปลี่ยนข้อความกวนๆ น่ารักๆ
+            const texts = ["ไม่รัก 😝", "กดไม่ได้หรอก", "แน่ใจเหรอ?", "กดรักมากเถอะ 🥺", "แบร่! ไม่โดน"];
+            btn.innerText = texts[Math.floor(Math.random() * texts.length)];
+        }
+
+        // มินิเกม: เมื่อกด "รักมากกก"
+        function sayLove() {
+            document.getElementById('game-question-area').classList.add('hidden');
+            document.getElementById('game-success-area').classList.remove('hidden');
+            fireConfetti();
+        }
+
+        // เอฟเฟกต์พลุกระดาษและหัวใจ (Confetti)
+        function fireConfetti() {
+            if (typeof confetti !== 'function') return;
+            const count = 150;
+            const defaults = {
+                origin: { y: 0.7 },
+                colors: ['#FF80AB', '#FFB2D1', '#FFD1DC', '#FFE082', '#FFFFFF']
+            };
+
+            function fire(particleRatio, opts) {
+                confetti(Object.assign({}, defaults, opts, {
+                    particleCount: Math.floor(count * particleRatio)
+                }));
+            }
+
+            fire(0.25, { spread: 26, startVelocity: 55 });
+            fire(0.2, { spread: 60 });
+            fire(0.35, { spread: 100, decay: 0.91, scalar: 0.9 });
+            fire(0.1, { spread: 120, startVelocity: 25, decay: 0.92, scalar: 1.2 });
+            fire(0.1, { spread: 120, startVelocity: 45 });
+        }
+
+        // เริ่มทำงานเมื่อโหลดหน้าเว็บเสร็จ
+        window.onload = function() {
+            createFloatingHearts();
+            renderAll();
+            startAnniversaryTimer();
+        };
+    </script>
+</body>
+</html>
